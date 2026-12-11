@@ -456,7 +456,6 @@
     if (e.ctrlKey) e.preventDefault();
   }, { passive: false });
 
-  // 使用窗口尺寸检测法：无感、不阻塞主线程，控制台打开时会触发
   setInterval(() => {
     const w = window.outerWidth - window.innerWidth;
     const h = window.outerHeight - window.innerHeight;
@@ -727,9 +726,6 @@
 
       '#info{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:rgba(20,11,38,.82);border:1px solid rgba(167,139,250,.3);color:#d8b4fe;font-size:12px;white-space:nowrap;pointer-events:none;z-index:1000;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 0 20px -6px rgba(139,92,246,.85);}',
 
-      '#backToTop{position:fixed;bottom:24px;right:24px;width:44px;height:44px;background:rgba(30,16,58,.8);border:1px solid rgba(167,139,250,.5);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#e9d5ff;font-size:22px;cursor:pointer;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:transform 0.2s;}',
-      '#backToTop:hover{background:rgba(60,30,110,.95);border-color:rgba(196,181,253,.8);box-shadow:0 0 16px rgba(167,139,250,.8);transform:translateY(-2px);}',
-
       '@media (max-width:480px){',
       'h1{font-size:20px;margin-bottom:18px;padding-bottom:12px;}',
       '.main{padding:20px 12px 36px;}',
@@ -739,12 +735,10 @@
       '.arrow-right{right:8px;}',
       '#close{width:40px;height:40px;font-size:20px;top:10px;right:10px;}',
       '#info{font-size:11px;padding:6px 12px;bottom:10px;}',
-      '#backToTop{width:40px;height:40px;font-size:20px;bottom:16px;right:16px;}',
       '}'
     ].join('');
 
     const js = [
-      // 无阻塞防调试与快捷键禁用
       "(function(){",
       "document.addEventListener('contextmenu',function(e){e.preventDefault();},false);",
       "document.addEventListener('keydown',function(e){",
@@ -769,7 +763,6 @@
       'var nextBtn=document.getElementById("nextBtn");',
       'var pageText=document.getElementById("page");',
       'var zoomText=document.getElementById("zoom");',
-      'var backToTop=document.getElementById("backToTop");',
       'var MIN_ZOOM=1,MAX_ZOOM=6,DOUBLE_TAP=300;',
       'var currentIndex=0,zoom=1,offsetX=0,offsetY=0;',
       'var pointers=new Map();',
@@ -790,8 +783,8 @@
       'prevBtn.style.opacity=hasPrev?"1":"0.25";nextBtn.style.opacity=hasNext?"1":"0.25";',
       'prevBtn.style.pointerEvents=hasPrev?"auto":"none";nextBtn.style.pointerEvents=hasNext?"auto":"none";}',
 
-      'function openImage(i){currentIndex=i;pic.src=urls[i];resetZoom();updatePage();light.classList.add("on");backToTop.style.display="none";}',
-      'function closeLightbox(){light.classList.remove("on");pic.removeAttribute("src");resetZoom();pointers.clear();isDragging=false;isPinching=false;tapCandidate=false;backToTop.style.display="flex";}',
+      'function openImage(i){currentIndex=i;pic.src=urls[i];resetZoom();updatePage();light.classList.add("on");}',
+      'function closeLightbox(){light.classList.remove("on");pic.removeAttribute("src");resetZoom();pointers.clear();isDragging=false;isPinching=false;tapCandidate=false;}',
       'function nextImage(){if(currentIndex<urls.length-1)openImage(currentIndex+1);}',
       'function previousImage(){if(currentIndex>0)openImage(currentIndex-1);}',
 
@@ -802,29 +795,6 @@
       'img.addEventListener("click",function(){openImage(idx);});',
       'gallery.appendChild(img);',
       '})(i);}',
-
-      // 完美兼容的回到顶部事件
-      'backToTop.addEventListener("click",function(e){',
-      '  e.preventDefault();',
-      '  var doc = document.documentElement;',
-      '  var top = (window.pageYOffset || doc.scrollTop) - (doc.clientTop || 0);',
-      '  if (top > 0) {',
-      '    if (window.requestAnimationFrame) {',
-      '      var scrollTop = top;',
-      '      var step = function() {',
-      '        scrollTop -= Math.max(scrollTop / 8, 10);',
-      '        doc.scrollTop = scrollTop;',
-      '        document.body.scrollTop = scrollTop;',
-      '        if (scrollTop > 0) window.requestAnimationFrame(step);',
-      '      };',
-      '      window.requestAnimationFrame(step);',
-      '    } else {',
-      '      window.scrollTo(0, 0);',
-      '      doc.scrollTop = 0;',
-      '      document.body.scrollTop = 0;',
-      '    }',
-      '  }',
-      '});',
 
       'closeBtn.addEventListener("click",function(e){e.stopPropagation();closeLightbox();});',
       'prevBtn.addEventListener("click",function(e){e.stopPropagation();previousImage();});',
@@ -950,7 +920,6 @@
       '<div id="close">×</div>\n' +
       '<div id="info"><span id="page">1/1</span> · <span id="zoom">100</span>% · 滚轮/双指缩放 · 拖动平移 · 双击复位</div>\n' +
       '</div>\n' +
-      '<div id="backToTop" title="返回顶部">⬆</div>\n' +
       '<script>\n' + js + '\n<\/script>\n' +
       '</body>\n' +
       '</html>';

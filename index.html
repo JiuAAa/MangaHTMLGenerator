@@ -138,12 +138,15 @@
   .drop p { margin: 0; color: #cbc3ee; font-size: 14px; }
   .drop p.small { margin-top: 6px; font-size: 12px; color: #8d84b3; }
 
-  /* 移动端隐藏右侧文件夹框 */
+  /* 移动端专属元素隐藏 */
   .drop-folder { display: none; }
+  .drop-text-mobile { display: none; }
 
   @media (max-width: 768px) {
     .drop-wrap { gap: 10px; }
-    .drop-main .small { display: none; } /* 移动端字太多，隐藏小字 */
+    .drop-text { display: none; }
+    .drop-text-mobile { display: block; }
+    .drop-main .small { display: none; }
     .drop-folder { display: block; }
     .drop { padding: 20px 10px; }
   }
@@ -151,7 +154,7 @@
   /* 列表容器与高度限制 */
   .file-list {
     margin-top: 12px;
-    /* 显示 3.5 个项，假设每个 item 高度为 38px，间隙/边框 0 */
+    /* 显示 3.5 个项 */
     max-height: calc(38px * 3.5);
     overflow-y: auto;
     border-radius: 8px;
@@ -326,6 +329,7 @@
     border-radius: 9px;
     font-size: 13px;
     line-height: 1.5;
+    transition: opacity 0.3s ease;
   }
   .message:empty { display: none; }
   .message.success {
@@ -388,7 +392,8 @@
       <div class="drop-wrap">
         <div class="drop drop-main" id="dropMain">
           <div class="drop-icon">✦</div>
-          <p>拖拽图片/文件夹或点击选择</p>
+          <p class="drop-text">拖拽图片/文件夹或点击选择</p>
+          <p class="drop-text-mobile">选择图片或url文件</p>
           <p class="small">图片 / .txt 列表 · 支持多选 · 串行压缩</p>
         </div>
         <div class="drop drop-folder" id="dropFolderMobile">
@@ -451,6 +456,7 @@
 
   let files = [];
   let busy = false;
+  let msgTimer = null;
 
   function isImage(f) {
     return (f.type && f.type.startsWith('image/')) ||
@@ -481,6 +487,14 @@
     const el = $('message');
     el.className = 'message ' + (type || 'info');
     el.textContent = text;
+    
+    if (msgTimer) clearTimeout(msgTimer);
+    if (text) {
+      msgTimer = setTimeout(() => {
+        el.className = 'message';
+        el.textContent = '';
+      }, 3000);
+    }
   }
 
   function updateButtons() {
@@ -524,7 +538,10 @@
       frag.appendChild(item);
     });
     box.appendChild(frag);
-    $('summary').textContent = `共 ${files.length} 项 · ${formatBytes(total)}`;
+
+    const imgCount = files.filter(f => f.type === 'image').length;
+    const urlCount = files.filter(f => f.type === 'url').length;
+    $('summary').textContent = `共 ${files.length} 项 (${imgCount}张图片, ${urlCount}个URL) · ${formatBytes(total)}`;
   }
 
   function readFileAsText(file) {
@@ -728,15 +745,15 @@
       'backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);',
       'box-shadow:0 0 20px -6px rgba(139,92,246,.85);}',
 
-      // 返回顶部
+      // 返回顶部按钮
       '#backToTop{position:fixed;bottom:24px;right:24px;width:44px;height:44px;',
       'background:rgba(30,16,58,.8);border:1px solid rgba(167,139,250,.5);',
       'border-radius:50%;display:flex;align-items:center;justify-content:center;',
-      'color:#e9d5ff;font-size:22px;cursor:pointer;z-index:1000;',
-      'opacity:0;visibility:hidden;transition:all .3s;',
+      'color:#e9d5ff;font-size:22px;cursor:pointer;z-index:1001;',
+      'opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s,transform .3s;',
       'box-shadow:0 4px 12px rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);}',
       '#backToTop.show{opacity:1;visibility:visible;}',
-      '#backToTop:hover{background:rgba(60,30,110,.95);border-color:rgba(196,181,253,.8);box-shadow:0 0 16px rgba(167,139,250,.8);}',
+      '#backToTop:hover{background:rgba(60,30,110,.95);border-color:rgba(196,181,253,.8);box-shadow:0 0 16px rgba(167,139,250,.8);transform:translateY(-2px);}',
 
       '@media (max-width:480px){',
       'h1{font-size:20px;margin-bottom:18px;padding-bottom:12px;}',
@@ -804,9 +821,12 @@
 
       // 返回顶部逻辑
       'window.addEventListener("scroll",function(){',
-      'if(window.scrollY>300){backToTop.classList.add("show");}else{backToTop.classList.remove("show");}',
+      'var top = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;',
+      'if(top>150){backToTop.classList.add("show");}else{backToTop.classList.remove("show");}',
+      '},{passive:true});',
+      'backToTop.addEventListener("click",function(){',
+      'window.scrollTo({top:0,behavior:"smooth"});',
       '});',
-      'backToTop.addEventListener("click",function(){window.scrollTo({top:0,behavior:"smooth"});});',
 
       'closeBtn.addEventListener("click",function(e){e.stopPropagation();closeLightbox();});',
       'prevBtn.addEventListener("click",function(e){e.stopPropagation();previousImage();});',
@@ -1039,7 +1059,7 @@
   // 左侧点击
   $('dropMain').addEventListener('click', (e) => {
     if (e.ctrlKey || e.metaKey) {
-      $('folderInput').click(); // 兼容 PC 端习惯
+      $('folderInput').click();
     } else {
       $('files').click();
     }
